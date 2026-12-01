@@ -1,0 +1,23 @@
+{
+  "name": "infernum-boss-rush",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Unofficial fan-made 2D browser Boss Rush inspired by Terraria Calamity Infernum Mode.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "pixi.js": "^8.9.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^6.2.3",
+    "vitest": "^3.1.1"
+  }
+}
