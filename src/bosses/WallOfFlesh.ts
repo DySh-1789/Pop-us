@@ -48,7 +48,7 @@ export class WallOfFleshBoss extends Boss {
           for (const eye of b.parts) {
             const ang = angleTo(eye.x, eye.y, ctx.playerX, ctx.playerY);
             eye.ai0 = ang;
-            ctx.telegraphs.addRayLine(eye.x, eye.y, ang, 1400, 0xf97316, 36, 7);
+            ctx.telegraphs.addRayLine(eye.x, eye.y, ang, 2100, 0xf97316, 36, 7);
           }
           ctx.sfx('telegraph');
         } else if (ctx.timer === 46) {
@@ -60,7 +60,7 @@ export class WallOfFleshBoss extends Boss {
               x: eye.x,
               y: eye.y,
               angle: eye.ai0 ?? 0,
-              length: 1400,
+              length: 2100,
               width: 22,
               color: 0xf97316,
               coreColor: 0xfef9c3,
@@ -82,7 +82,7 @@ export class WallOfFleshBoss extends Boss {
           const fromTop = ctx.rng.chance(0.5);
           const x = ctx.rng.range(b.x + 120, ctx.arena.right - 40);
           const y = fromTop ? ctx.arena.top + 8 : ctx.arena.bottom - 8;
-          ctx.telegraphs.addLine(x, y, x, fromTop ? y + 260 : y - 260, 0xef4444, 18, 4);
+          ctx.telegraphs.addLine(x, y, x, fromTop ? y + 320 : y - 320, 0xef4444, 18, 4);
           ctx.projs.spawn({
             x,
             y,
@@ -91,7 +91,7 @@ export class WallOfFleshBoss extends Boss {
             radius: 10,
             damage: 54,
             hostile: true,
-            ttl: 110,
+            ttl: 145,
             color: 0xdc2626,
             shape: ProjShape.Diamond,
             behavior: ProjBehavior.Accelerate,
@@ -119,7 +119,7 @@ export class WallOfFleshBoss extends Boss {
               radius: 9,
               damage: 55,
               hostile: true,
-              ttl: 200,
+              ttl: 240,
               color: 0xc084fc,
               shape: ProjShape.Skull,
               behavior: ProjBehavior.Homing,
@@ -137,19 +137,19 @@ export class WallOfFleshBoss extends Boss {
     super(BOSS_MAP['wall-of-flesh'].maxHp);
     this.radius = 46;
     this.contactDamage = 64;
-    this.x = -540;
+    this.x = -860;
     this.y = 0;
     this.arenaHazard = {
       kind: 'moving-wall-left',
       damagePerHit: 70,
       color: 0xf97316,
-      wallX: -540,
+      wallX: -860,
     };
     this.parts = [
       {
         id: 'eye-top',
-        x: -510,
-        y: -170,
+        x: -830,
+        y: -210,
         vx: 0,
         vy: 0,
         radius: 30,
@@ -165,8 +165,8 @@ export class WallOfFleshBoss extends Boss {
       },
       {
         id: 'eye-bottom',
-        x: -510,
-        y: 170,
+        x: -830,
+        y: 210,
         vx: 0,
         vy: 0,
         radius: 30,
@@ -185,17 +185,17 @@ export class WallOfFleshBoss extends Boss {
 
   protected override onPostUpdate(ctx: AttackContext): void {
     // Wall slowly presses inward as HP drops, keeping player under pressure
-    const targetWallX = lerp(ctx.arena.left + 85, ctx.arena.left + 260, 1 - this.lifeRatio);
+    const targetWallX = lerp(ctx.arena.left + 95, ctx.arena.left + 400, 1 - this.lifeRatio);
     this.x = lerp(this.x, targetWallX, 0.03);
     this.y = lerp(this.y, ctx.playerY * 0.35, 0.04);
     if (this.arenaHazard) {
       this.arenaHazard.wallX = this.x;
     }
     this.parts[0].x = this.x + 24;
-    this.parts[0].y = this.y - 165;
+    this.parts[0].y = this.y - 210;
     this.parts[0].rotation = angleTo(this.parts[0].x, this.parts[0].y, ctx.playerX, ctx.playerY);
     this.parts[1].x = this.x + 24;
-    this.parts[1].y = this.y + 165;
+    this.parts[1].y = this.y + 210;
     this.parts[1].rotation = angleTo(this.parts[1].x, this.parts[1].y, ctx.playerX, ctx.playerY);
   }
 }

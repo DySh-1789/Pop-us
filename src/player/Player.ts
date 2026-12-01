@@ -8,12 +8,20 @@ import { WEAPONS, type WeaponDef } from '../items/weapons';
 export interface PlayerStats {
   maxHp: number;
   damageMult: number;
+  fireRateMult: number;
+  canFly: boolean;
   wingMaxTicks: number;
   moveSpeed: number;
+  jumpVelocity: number;
+  canDash: boolean;
   dashCooldownTicks: number;
   dashIframes: number;
   regenPerTick: number;
   damageReduction: number;
+  adrenalineRateMult: number;
+  rageRateMult: number;
+  healMaxCooldown: number;
+  hitIframes: number;
 }
 
 export interface ArenaRect {
@@ -23,11 +31,21 @@ export interface ArenaRect {
   bottom: number;
 }
 
+/** Three evenly spaced horizontal Terraria-style boss arena platforms. */
+export function getArenaPlatforms(arena: ArenaRect): number[] {
+  const h = arena.bottom - arena.top;
+  return [
+    Math.round(arena.bottom - h * 0.24),
+    Math.round(arena.bottom - h * 0.5),
+    Math.round(arena.bottom - h * 0.74),
+  ];
+}
+
 export class Player {
   x = 0;
-  y = 220;
+  y = 320;
   prevX = 0;
-  prevY = 220;
+  prevY = 320;
   vx = 0;
   vy = 0;
   facing = 1;
@@ -41,9 +59,9 @@ export class Player {
   iframes = 0;
   tookDamage = false;
 
-  // Wings & dash
-  wingTicks = 150;
-  wingMaxTicks = 150;
+  // Wings & dash (gated by equipped accessories!)
+  wingTicks = 0;
+  wingMaxTicks = 0;
   grounded = false;
   dashTimer = 0;
   dashCooldown = 0;
@@ -51,14 +69,14 @@ export class Player {
   dashDirY = 0;
 
   // Calamity signature mechanics
-  adrenaline = 0; // 0..100, charges over 30s without getting hit
+  adrenaline = 0; // 0..100, charges without getting hit
   adrenalineActiveTicks = 0;
   rage = 0; // 0..100, charges from dealing damage
   rageActiveTicks = 0;
 
   // Healing potion
   healCooldown = 0;
-  readonly healMaxCooldown = 60 * 30; // 30s potion sickness
+  healMaxCooldown = 60 * 30;
 
   // Weapon firing
   weapon: WeaponDef;
@@ -76,40 +94,81 @@ export class Player {
     this.hp = this.maxHp;
     this.wingMaxTicks = this.stats.wingMaxTicks;
     this.wingTicks = this.wingMaxTicks;
+    this.healMaxCooldown = this.stats.healMaxCooldown;
   }
 
   static computeStats(accessoryIds: readonly string[]): PlayerStats {
     let maxHp = 400;
     let damageMult = 1;
-    let wingMaxTicks = 150;
+    let fireRateMult = 1;
+    let canFly = false;
+    let bestWingTicks = 0;
+    let wingTicksBonus = 0;
     let speedMult = 1;
+    let jumpMult = 1;
+    let canDash = false;
+    let bestDashBaseCd = Infinity;
     let dashCdMult = 1;
-    let dashIframes = 14;
+    let dashIframes = 8;
     let regenPerSec = 2;
     let dr = 0;
+    let adrenalineRateMult = 1;
+    let rageRateMult = 1;
+    let healCdMult = 1;
+    let hitIframes = 44;
 
     for (const id of accessoryIds) {
       const a = ACCESSORIES[id];
       if (!a) continue;
       if (a.maxHpBonus) maxHp += a.maxHpBonus;
       if (a.damageMult) damageMult += a.damageMult;
-      if (a.wingTicksBonus) wingMaxTicks += a.wingTicksBonus;
+      if (a.fireRateMult) fireRateMult += a.fireRateMult;
+      if (a.enablesFlight) {
+        canFly = true;
+        if (a.wingTicks && a.wingTicks > bestWingTicks) {
+          bestWingTicks = a.wingTicks;
+        }
+      }
+      if (a.wingTicksBonus) wingTicksBonus += a.wingTicksBonus;
       if (a.moveSpeedMult) speedMult += a.moveSpeedMult;
+      if (a.jumpMult) jumpMult += a.jumpMult;
+      if (a.enablesDash) {
+        canDash = true;
+        const baseCd = a.dashCooldownTicks ?? 54;
+        if (baseCd < bestDashBaseCd) bestDashBaseCd = baseCd;
+      }
       if (a.dashCooldownMult) dashCdMult += a.dashCooldownMult;
       if (a.dashIframesBonus) dashIframes += a.dashIframesBonus;
       if (a.regenPerSec) regenPerSec += a.regenPerSec;
       if (a.damageReduction) dr += a.damageReduction;
+      if (a.adrenalineRateMult) adrenalineRateMult += a.adrenalineRateMult;
+      if (a.rageRateMult) rageRateMult += a.rageRateMult;
+      if (a.healCooldownMult) healCdMult += a.healCooldownMult;
+      if (a.hitIframesBonus) hitIframes += a.hitIframesBonus;
     }
+
+    const wingMaxTicks = canFly ? Math.max(40, bestWingTicks + wingTicksBonus) : 0;
+    const dashCooldownTicks = canDash
+      ? Math.max(16, Math.round(bestDashBaseCd * clamp(dashCdMult, 0.4, 1.2)))
+      : 0;
 
     return {
       maxHp,
       damageMult,
+      fireRateMult: clamp(fireRateMult, 0.7, 2.2),
+      canFly,
       wingMaxTicks,
-      moveSpeed: 7.4 * clamp(speedMult, 0.7, 2.0),
-      dashCooldownTicks: Math.max(18, Math.round(48 * clamp(dashCdMult, 0.35, 1.2))),
-      dashIframes,
+      moveSpeed: 7.8 * clamp(speedMult, 0.7, 2.15),
+      jumpVelocity: 12.6 * clamp(jumpMult, 0.8, 1.75),
+      canDash,
+      dashCooldownTicks,
+      dashIframes: clamp(dashIframes, 8, 42),
       regenPerTick: regenPerSec / 60,
       damageReduction: clamp(dr, 0, 0.45),
+      adrenalineRateMult: clamp(adrenalineRateMult, 0.5, 2.5),
+      rageRateMult: clamp(rageRateMult, 0.5, 2.5),
+      healMaxCooldown: Math.max(60 * 12, Math.round(60 * 30 * clamp(healCdMult, 0.4, 1.2))),
+      hitIframes: clamp(hitIframes, 36, 72),
     };
   }
 
@@ -122,7 +181,7 @@ export class Player {
 
   addRageFromDamage(dmg: number, bossMaxHp: number): void {
     if (this.rageActiveTicks > 0) return;
-    const gain = clamp((dmg / Math.max(2000, bossMaxHp)) * 210, 0.15, 2.5);
+    const gain = clamp((dmg / Math.max(2000, bossMaxHp)) * 210 * this.stats.rageRateMult, 0.15, 3.2);
     this.rage = Math.min(100, this.rage + gain);
   }
 
@@ -130,7 +189,7 @@ export class Player {
     if (this.iframes > 0 || this.hp <= 0) return false;
     const finalDmg = Math.max(1, Math.round(rawDamage * (1 - this.stats.damageReduction)));
     this.hp = Math.max(0, this.hp - finalDmg);
-    this.iframes = 44;
+    this.iframes = this.stats.hitIframes;
     this.tookDamage = true;
     // Calamity rule: taking damage resets Adrenaline!
     if (this.adrenalineActiveTicks <= 0) {
@@ -163,12 +222,15 @@ export class Player {
       this.hp = Math.min(this.maxHp, this.hp + this.stats.regenPerTick);
     }
 
-    // Adrenaline charges slowly while unhit (30 seconds to 100%)
+    // Adrenaline charges while unhit
     if (this.adrenalineActiveTicks > 0) {
       this.adrenalineActiveTicks--;
       this.adrenaline = (this.adrenalineActiveTicks / 300) * 100;
     } else {
-      this.adrenaline = Math.min(100, this.adrenaline + 100 / (60 * 28));
+      this.adrenaline = Math.min(
+        100,
+        this.adrenaline + (100 / (60 * 28)) * this.stats.adrenalineRateMult,
+      );
     }
 
     if (this.rageActiveTicks > 0) {
@@ -178,12 +240,12 @@ export class Player {
 
     // Activate Adrenaline / Rage / Heal
     if (input.adrenalinePressed && this.adrenaline >= 99.5 && this.adrenalineActiveTicks === 0) {
-      this.adrenalineActiveTicks = 300; // 5 seconds
+      this.adrenalineActiveTicks = 300;
       this.onSfx?.('adrenaline');
       particles.burst(this.x, this.y, 0x38bdf8, 22, 8, 5);
     }
     if (input.ragePressed && this.rage >= 99.5 && this.rageActiveTicks === 0) {
-      this.rageActiveTicks = 420; // 7 seconds
+      this.rageActiveTicks = 420;
       this.onSfx?.('rage');
       particles.burst(this.x, this.y, 0xef4444, 22, 8, 5);
     }
@@ -194,8 +256,8 @@ export class Player {
       particles.burst(this.x, this.y, 0x4ade80, 16, 5, 4);
     }
 
-    // Dash initiation (omnidirectional / horizontal bias like Calamity dashes)
-    if (input.dashPressed && this.dashCooldown === 0 && this.dashTimer === 0) {
+    // Dash — LOCKED unless a Shield accessory is equipped!
+    if (this.stats.canDash && input.dashPressed && this.dashCooldown === 0 && this.dashTimer === 0) {
       let dx = input.moveX;
       let dy = input.moveY;
       if (Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) {
@@ -221,38 +283,43 @@ export class Player {
       particles.emit(this.x, this.y, -this.vx * 0.15, -this.vy * 0.15, 0x38bdf8, 6, 14);
     } else {
       const targetVx = input.moveX * this.stats.moveSpeed;
-      const accel = this.grounded ? 1.1 : 0.78;
+      const accel = this.grounded ? 1.15 : 0.8;
       this.vx = approach(this.vx, targetVx, accel);
       if (Math.abs(input.moveX) > 0.1) {
         this.facing = input.moveX > 0 ? 1 : -1;
       }
 
-      // Wings / jump / gravity
+      // Jump & Wing Flight (flight is LOCKED unless Wings are equipped!)
       const gravity = 0.42;
       if (input.jump) {
         if (this.grounded) {
-          this.vy = -10.5;
+          this.vy = -this.stats.jumpVelocity;
           this.grounded = false;
-        } else if (this.wingTicks > 0) {
-          this.wingTicks--;
-          this.vy = approach(this.vy, -this.stats.moveSpeed * 1.08, 0.95);
-          if (this.wingTicks % 3 === 0) {
-            particles.emit(this.x, this.y + 10, (Math.random() - 0.5) * 2, 3, 0x94a3b8, 3, 14);
+        } else if (this.stats.canFly) {
+          if (this.wingTicks > 0) {
+            this.wingTicks--;
+            this.vy = approach(this.vy, -this.stats.moveSpeed * 1.1, 0.98);
+            if (this.wingTicks % 3 === 0) {
+              particles.emit(this.x, this.y + 10, (Math.random() - 0.5) * 2, 3, 0x94a3b8, 3, 14);
+            }
+          } else {
+            // Slow glide when equipped wings run out of energy
+            this.vy = Math.min(this.vy + gravity * 0.45, 3.2);
           }
         } else {
-          // Slow glide when wings empty
-          this.vy = Math.min(this.vy + gravity * 0.45, 3.2);
+          // No wings equipped: regular gravity (no flight / no glide)
+          this.vy = Math.min(this.vy + gravity, 14);
         }
       } else {
         const fallBoost = input.moveY > 0.4 ? 1.55 : 1;
-        this.vy = Math.min(this.vy + gravity * fallBoost, 13 * fallBoost);
+        this.vy = Math.min(this.vy + gravity * fallBoost, 13.5 * fallBoost);
       }
     }
 
     this.x += this.vx;
     this.y += this.vy;
 
-    // Platform floor + arena clamp
+    // Floor + arena clamp
     this.grounded = false;
     if (this.y >= arena.bottom - this.visualRadius) {
       this.y = arena.bottom - this.visualRadius;
@@ -272,17 +339,18 @@ export class Player {
       if (this.vx > 0) this.vx = 0;
     }
 
-    // Regenerate a little wing energy when near arena platforms (mid-air platform row at y = 60 and y = -180)
-    if (
-      !input.jump &&
-      this.vy >= 0 &&
-      input.moveY <= 0.3 &&
-      ((this.prevY <= 60 && this.y >= 60) || (this.prevY <= -160 && this.y >= -160))
-    ) {
-      this.y = this.prevY <= -160 ? -160 : 60;
-      this.vy = 0;
-      this.grounded = true;
-      this.wingTicks = this.wingMaxTicks;
+    // Land on 3-tier arena platforms when falling (hold Down to drop through)
+    if (!input.jump && this.vy >= 0 && input.moveY <= 0.35) {
+      const platforms = getArenaPlatforms(arena);
+      for (const py of platforms) {
+        if (this.prevY + this.visualRadius <= py + 4 && this.y + this.visualRadius >= py) {
+          this.y = py - this.visualRadius;
+          this.vy = 0;
+          this.grounded = true;
+          this.wingTicks = this.wingMaxTicks;
+          break;
+        }
+      }
     }
 
     // Weapon firing
@@ -294,8 +362,7 @@ export class Player {
       const dmg = Math.round(w.damage * this.currentDamageMult);
 
       for (let i = 0; i < w.count; i++) {
-        const offset =
-          w.count === 1 ? 0 : ((i / (w.count - 1)) - 0.5) * w.spread;
+        const offset = w.count === 1 ? 0 : ((i / (w.count - 1)) - 0.5) * w.spread;
         const v = fromAngle(baseAngle + offset, w.speed);
         projs.spawn({
           x: this.x + Math.cos(baseAngle) * 14,
@@ -305,7 +372,7 @@ export class Player {
           radius: w.radius ?? 7,
           damage: dmg,
           hostile: false,
-          ttl: w.ttl ?? 75,
+          ttl: w.ttl ?? 85,
           color: w.color,
           shape: w.shape,
           behavior: w.behavior,
@@ -314,7 +381,7 @@ export class Player {
           pierce: w.pierce ?? 0,
         });
       }
-      this.fireCooldown = w.useTime;
+      this.fireCooldown = Math.max(3, Math.round(w.useTime / this.stats.fireRateMult));
       this.onSfx?.('shoot');
     }
   }

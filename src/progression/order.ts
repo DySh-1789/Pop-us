@@ -51,7 +51,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#e6b450',
     bpm: 132,
     rootMidi: 43,
-    rewards: { weapons: ['scourge-fang'], accessories: ['vitale-core'] },
+    rewards: { weapons: ['scourge-fang'], accessories: ['vitale-core', 'desert-fang-charm'] },
     archetype: { ru: 'Червь · Песчаная буря', en: 'Worm · Sandstorm' },
   },
   {
@@ -66,7 +66,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#f43f5e',
     bpm: 140,
     rootMidi: 45,
-    rewards: { weapons: ['crimson-gaze'], accessories: [] },
+    rewards: { weapons: ['crimson-gaze'], accessories: ['crimson-aegis'] },
     archetype: { ru: 'Рывки · Слуги', en: 'Dashes · Servants' },
   },
   {
@@ -81,7 +81,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#cbd5e1',
     bpm: 138,
     rootMidi: 40,
-    rewards: { weapons: ['ossuary-staff'], accessories: ['phantom-wings'] },
+    rewards: { weapons: ['ossuary-staff'], accessories: ['phantom-wings', 'alchemist-band'] },
     archetype: { ru: 'Составной · Теневое пламя', en: 'Multi-Part · Shadowflame' },
   },
   {
@@ -96,7 +96,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#f97316',
     bpm: 146,
     rootMidi: 38,
-    rewards: { weapons: ['underworld-ripper'], accessories: ['hellfire-emblem'] },
+    rewards: { weapons: ['underworld-ripper'], accessories: ['obsidian-bulwark', 'hellfire-emblem'] },
     archetype: { ru: 'Движущаяся стена · Лучи', en: 'Moving Wall · Firebeams' },
   },
   {
@@ -111,7 +111,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#ef4444',
     bpm: 148,
     rootMidi: 41,
-    rewards: { weapons: ['voltaic-lance'], accessories: ['mech-stabilizer'] },
+    rewards: { weapons: ['voltaic-lance'], accessories: ['lightning-greaves'] },
     archetype: { ru: 'Червь · Лазерные стены', en: 'Worm · Laser Walls' },
   },
   {
@@ -126,7 +126,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#4ade80',
     bpm: 152,
     rootMidi: 43,
-    rewards: { weapons: ['optic-prism'], accessories: [] },
+    rewards: { weapons: ['optic-prism'], accessories: ['mech-thrusters'] },
     archetype: { ru: 'Синхронная пара', en: 'Synchronized Duo' },
   },
   {
@@ -156,7 +156,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#dc2626',
     bpm: 156,
     rootMidi: 40,
-    rewards: { weapons: ['brimstone-covenant'], accessories: ['brimstone-sigil'] },
+    rewards: { weapons: ['brimstone-covenant'], accessories: ['brimstone-sigil', 'adrenaline-capacitor'] },
     archetype: { ru: 'Bullet-Hell · Братья', en: 'Bullet-Hell · Brothers' },
   },
   {
@@ -171,7 +171,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#60a5fa',
     bpm: 154,
     rootMidi: 45,
-    rewards: { weapons: [], accessories: ['celestial-tracers'] },
+    rewards: { weapons: [], accessories: ['lunar-focus'] },
     archetype: { ru: 'Кастер · Клоны · Ритуал', en: 'Caster · Clones · Ritual' },
   },
   {
@@ -186,7 +186,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#2dd4bf',
     bpm: 148,
     rootMidi: 38,
-    rewards: { weapons: ['lunar-cataclysm'], accessories: [] },
+    rewards: { weapons: ['lunar-cataclysm'], accessories: ['celestial-tracers'] },
     archetype: { ru: 'Составной · Phantasmal Лучи', en: 'Multi-Part · Phantasmal Beams' },
   },
   {
@@ -216,7 +216,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#d946ef',
     bpm: 162,
     rootMidi: 43,
-    rewards: { weapons: ['cosmic-rend'], accessories: ['dimensional-tread'] },
+    rewards: { weapons: ['cosmic-rend'], accessories: ['dimensional-tread', 'cosmic-striders'] },
     archetype: { ru: 'Гигантский червь · Порталы · Лазерные сетки', en: 'Colossal Worm · Portals · Laser Grids' },
   },
   {
@@ -231,7 +231,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#fb923c',
     bpm: 168,
     rootMidi: 45,
-    rewards: { weapons: ['auric-tempest'], accessories: ['auric-soul'] },
+    rewards: { weapons: ['auric-tempest'], accessories: ['auric-wings', 'auric-soul'] },
     archetype: { ru: '2 фазы · Возрождение · Огненные стены', en: '2 Phases · Rebirth · Fire Walls' },
   },
   {
@@ -261,7 +261,7 @@ export const BOSS_ORDER: BossMeta[] = [
     accentHex: '#f43f5e',
     bpm: 158,
     rootMidi: 38,
-    rewards: { weapons: ['cataclysm-grimoire'], accessories: [] },
+    rewards: { weapons: ['cataclysm-grimoire'], accessories: ['calamity-heart'] },
     archetype: { ru: 'Коробка-арена · Sepulcher · Братья · Desperation', en: 'Box Arena · Sepulcher · Brothers · Desperation' },
   },
 ];

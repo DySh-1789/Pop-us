@@ -43,15 +43,15 @@ export class FightWorld {
     this.audio = opts?.audio;
     this.rng = new Rng(opts?.seed ?? ((Date.now() ^ 0x5a5a5a5a) >>> 0));
 
-    // SCal has her iconic cramped Brimstone Box arena!
+    // Enlarged arenas: 1920x1080 standard, 1520x880 for Supreme Calamitas's Brimstone Box
     this.arena =
       bossId === 'supreme-calamitas'
-        ? { left: -500, right: 500, top: -305, bottom: 305 }
-        : { left: -600, right: 600, top: -345, bottom: 345 };
+        ? { left: -760, right: 760, top: -440, bottom: 440 }
+        : { left: -960, right: 960, top: -540, bottom: 540 };
 
     this.player = new Player(weaponId, accessoryIds);
-    this.player.x = bossId === 'wall-of-flesh' ? 220 : 0;
-    this.player.y = 200;
+    this.player.x = bossId === 'wall-of-flesh' ? 280 : 0;
+    this.player.y = this.arena.bottom - 140;
     this.player.onSfx = (k) => this.playSfx(k);
     this.player.onShake = (a) => this.addShake(a);
 
@@ -128,7 +128,7 @@ export class FightWorld {
     const ctx = this.makeAttackContext(beatFired, beatIndex);
     this.boss.update(ctx);
 
-    this.projs.update(this.player.x, this.player.y, aimTarget.x, aimTarget.y, 1800);
+    this.projs.update(this.player.x, this.player.y, aimTarget.x, aimTarget.y, 2800);
     this.telegraphs.update();
     this.particles.update();
 

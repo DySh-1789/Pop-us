@@ -1,7 +1,11 @@
 import type { ExoStartChoice } from '../bosses/ExoMechs';
 import type { InputManager } from '../core/input';
 import { loc, setLang, t } from '../i18n';
-import { ACCESSORIES } from '../items/accessories';
+import {
+  ACCESSORIES,
+  type AccessoryCategory,
+  MAX_ACCESSORY_SLOTS,
+} from '../items/accessories';
 import { WEAPONS } from '../items/weapons';
 import { BOSS_MAP, BOSS_ORDER, type BossId, type BossStage, isBossUnlocked } from '../progression/order';
 import { persistSave, resetSave, type SaveData } from '../progression/save';
@@ -300,25 +304,84 @@ export class GameUI {
     }
 
     const aTitle = document.createElement('h3');
-    aTitle.textContent = `${t('accessories')} (${this.save.equippedAccessories.length}/4)`;
+    aTitle.textContent = `${t('accessories')} (${this.save.equippedAccessories.length}/${MAX_ACCESSORY_SLOTS})`;
+
+    const hasShield = this.save.equippedAccessories.some((id) => ACCESSORIES[id]?.enablesDash);
+    const hasWings = this.save.equippedAccessories.some((id) => ACCESSORIES[id]?.enablesFlight);
+    const warnings = document.createElement('div');
+    warnings.className = 'loadout-warnings';
+    if (!hasShield) {
+      const chip = document.createElement('span');
+      chip.className = 'loadout-warn-chip';
+      chip.textContent = `⚠ ${t('noShieldHint')}`;
+      warnings.appendChild(chip);
+    }
+    if (!hasWings) {
+      const chip = document.createElement('span');
+      chip.className = 'loadout-warn-chip';
+      chip.textContent = `⚠ ${t('noWingsHint')}`;
+      warnings.appendChild(chip);
+    }
+
+    const catOrder: Record<AccessoryCategory, number> = {
+      shield: 0,
+      wings: 1,
+      boots: 2,
+      offense: 3,
+      defense: 4,
+      utility: 5,
+    };
+    const catLabel = (c: AccessoryCategory): string => {
+      switch (c) {
+        case 'shield':
+          return t('accCatShield');
+        case 'wings':
+          return t('accCatWings');
+        case 'boots':
+          return t('accCatBoots');
+        case 'offense':
+          return t('accCatOffense');
+        case 'defense':
+          return t('accCatDefense');
+        case 'utility':
+          return t('accCatUtility');
+      }
+    };
+
+    const sortedAccs = [...this.save.unlockedAccessories]
+      .filter((id) => Boolean(ACCESSORIES[id]))
+      .sort((aId, bId) => {
+        const a = ACCESSORIES[aId];
+        const b = ACCESSORIES[bId];
+        return catOrder[a.category] - catOrder[b.category] || a.tier - b.tier;
+      });
+
     const aGrid = document.createElement('div');
     aGrid.className = 'loadout-grid';
 
-    for (const id of this.save.unlockedAccessories) {
+    for (const id of sortedAccs) {
       const a = ACCESSORIES[id];
-      if (!a) continue;
       const isEq = this.save.equippedAccessories.includes(id);
       const item = document.createElement('button');
       item.type = 'button';
       item.className = `item-card${isEq ? ' is-equipped' : ''}`;
+      const catCls =
+        a.category === 'shield'
+          ? 'item-cat item-cat-shield'
+          : a.category === 'wings'
+            ? 'item-cat item-cat-wings'
+            : 'item-cat';
       item.innerHTML = `
-        <span class="item-name">${loc(a.name)}</span>
+        <span class="item-top-row">
+          <span class="item-name">${loc(a.name)}</span>
+          <span class="${catCls}">${catLabel(a.category)}</span>
+        </span>
         <p class="item-desc">${loc(a.desc)}</p>
       `;
       item.addEventListener('click', () => {
         if (isEq) {
           this.save.equippedAccessories = this.save.equippedAccessories.filter((x) => x !== id);
-        } else if (this.save.equippedAccessories.length < 4) {
+        } else if (this.save.equippedAccessories.length < MAX_ACCESSORY_SLOTS) {
           this.save.equippedAccessories.push(id);
         }
         persistSave(this.save);
@@ -327,7 +390,9 @@ export class GameUI {
       aGrid.appendChild(item);
     }
 
-    card.append(hdr, wTitle, wGrid, aTitle, aGrid);
+    card.append(hdr, wTitle, wGrid, aTitle);
+    if (warnings.childElementCount > 0) card.appendChild(warnings);
+    card.appendChild(aGrid);
     backdrop.appendChild(card);
     this.root.appendChild(backdrop);
   }
@@ -624,7 +689,10 @@ export class GameUI {
       this.save.settings.touchControls === 'on' ||
       (this.save.settings.touchControls === 'auto' && this.input.state.touchMode);
     if (showTouch) {
-      const tc = new TouchControls(this.input);
+      const tc = new TouchControls(this.input, {
+        canDash: world.player.stats.canDash,
+        canFly: world.player.stats.canFly,
+      });
       touchLayer = tc.root;
       this.root.appendChild(touchLayer);
     }
@@ -663,9 +731,18 @@ export class GameUI {
     r.rageFill.classList.toggle('bar-ready', p.rage >= 99.5 || p.rageActiveTicks > 0);
     r.rageText.textContent = p.rage >= 99.5 ? t('ready') : `${Math.floor(p.rage)}%`;
 
-    r.wingFill.style.width = `${(p.wingTicks / p.wingMaxTicks) * 100}%`;
-    r.wingText.textContent =
+    const wingPct = p.stats.canFly && p.wingMaxTicks > 0 ? (p.wingTicks / p.wingMaxTicks) * 100 : 0;
+    r.wingFill.style.width = `${wingPct}%`;
+    const potionStr =
       p.healCooldown === 0 ? `${t('healPotion')}: ${t('ready')}` : `${t('healPotion')}: ${Math.ceil(p.healCooldown / 60)}s`;
+    const dashStr = !p.stats.canDash
+      ? t('noShieldShort')
+      : p.dashCooldown === 0
+        ? `${t('dashLabel')}: ${t('ready')}`
+        : `${t('dashLabel')}: ${(p.dashCooldown / 60).toFixed(1)}s`;
+    r.wingText.textContent = p.stats.canFly
+      ? `${dashStr} · ${potionStr}`
+      : `${t('noWingsBar')} · ${dashStr}`;
 
     const pct = Math.max(0, Math.min(100, (world.boss.hp / world.boss.maxHp) * 100));
     r.bossFill.style.width = `${pct}%`;

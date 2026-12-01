@@ -672,6 +672,49 @@ button:disabled {
   color: #cbd5e1;
 }
 
+.item-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.item-cat {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  padding: 0.12rem 0.36rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.item-cat-shield {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.item-cat-wings {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fde68a;
+}
+
+.loadout-warnings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.loadout-warn-chip {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.55rem;
+}
+
 .settings-row {
   display: flex;
   align-items: center;

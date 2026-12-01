@@ -1,8 +1,9 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import type { Boss, BossPart } from '../bosses/framework/Boss';
 import type { WormChain } from '../bosses/framework/Worm';
-import { lerp } from '../core/math';
+import { clamp, lerp } from '../core/math';
 import { PROJ_CAPACITY, ProjShape } from '../core/projectiles';
+import { getArenaPlatforms } from '../player/Player';
 import type { FightWorld } from '../world/FightWorld';
 
 export interface RenderOptions {
@@ -28,6 +29,8 @@ export class ArenaRenderer {
   private viewWidth = 1280;
   private viewHeight = 720;
   private camScale = 1;
+  private camX = 0;
+  private camY = 0;
   private camOffsetX = 0;
   private camOffsetY = 0;
   private bgTick = 0;
@@ -45,12 +48,12 @@ export class ArenaRenderer {
     });
     host.appendChild(this.app.canvas);
 
-    // Pre-generate subtle starfield / ember dust (no grid background!)
-    for (let i = 0; i < 95; i++) {
+    // Pre-generate subtle starfield / ember dust covering the enlarged arena
+    for (let i = 0; i < 140; i++) {
       this.stars.push({
-        x: (Math.random() - 0.5) * 1900,
-        y: (Math.random() - 0.5) * 1100,
-        r: 1 + Math.random() * 2.1,
+        x: (Math.random() - 0.5) * 2600,
+        y: (Math.random() - 0.5) * 1600,
+        r: 1 + Math.random() * 2.2,
         a: 0.12 + Math.random() * 0.32,
       });
     }
@@ -80,7 +83,9 @@ export class ArenaRenderer {
     this.bgTick++;
     this.viewWidth = this.app.screen.width;
     this.viewHeight = this.app.screen.height;
-    this.camScale = Math.min(this.viewWidth / 1320, this.viewHeight / 780);
+    this.camScale = Math.min(this.viewWidth / 1360, this.viewHeight / 780);
+    this.camX = 0;
+    this.camY = 0;
     this.camOffsetX = this.viewWidth * 0.5;
     this.camOffsetY = this.viewHeight * 0.5;
     this.worldContainer.position.set(this.camOffsetX, this.camOffsetY);
@@ -103,16 +108,36 @@ export class ArenaRenderer {
     this.viewWidth = this.app.screen.width;
     this.viewHeight = this.app.screen.height;
 
-    const arenaW = world.arena.right - world.arena.left + 120;
-    const arenaH = world.arena.bottom - world.arena.top + 130;
-    this.camScale = Math.min(this.viewWidth / arenaW, this.viewHeight / arenaH);
+    // Comfortable Terraria-like zoom (~1420x820 visible window) with smooth camera following inside the enlarged arena
+    const fitAllScale = Math.min(
+      this.viewWidth / (world.arena.right - world.arena.left + 120),
+      this.viewHeight / (world.arena.bottom - world.arena.top + 130),
+    );
+    const desiredScale = Math.min(this.viewWidth / 1420, this.viewHeight / 820);
+    this.camScale = Math.max(fitAllScale, desiredScale);
+
+    const halfVisW = (this.viewWidth * 0.5) / this.camScale;
+    const halfVisH = (this.viewHeight * 0.5) / this.camScale;
+    const padX = 75;
+    const padY = 85;
+    const minCamX = world.arena.left - padX + halfVisW;
+    const maxCamX = world.arena.right + padX - halfVisW;
+    const minCamY = world.arena.top - padY + halfVisH;
+    const maxCamY = world.arena.bottom + padY - halfVisH;
+
+    const px = lerp(world.player.prevX, world.player.x, alpha);
+    const py = lerp(world.player.prevY, world.player.y, alpha);
+    const targetX = minCamX < maxCamX ? clamp(px, minCamX, maxCamX) : 0;
+    const targetY = minCamY < maxCamY ? clamp(py, minCamY, maxCamY) : 0;
+    this.camX = lerp(this.camX, targetX, 0.14);
+    this.camY = lerp(this.camY, targetY, 0.14);
 
     const shake = opts.reducedFlashes ? world.shakeAmount * 0.25 : world.shakeAmount;
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 2 : 0;
     const sy = shake > 0 ? (Math.random() - 0.5) * shake * 2 : 0;
 
-    this.camOffsetX = this.viewWidth * 0.5 + sx;
-    this.camOffsetY = this.viewHeight * 0.5 + sy;
+    this.camOffsetX = this.viewWidth * 0.5 - this.camX * this.camScale + sx;
+    this.camOffsetY = this.viewHeight * 0.5 - this.camY * this.camScale + sy;
     this.worldContainer.position.set(this.camOffsetX, this.camOffsetY);
     this.worldContainer.scale.set(this.camScale);
 
@@ -132,11 +157,11 @@ export class ArenaRenderer {
     g.clear();
     // Subtle deep atmospheric nebula glow
     const pulse = 0.08 + Math.sin(this.bgTick * 0.015) * 0.025;
-    g.circle(-280, -180, 420).fill({ color: c1, alpha: pulse * 0.65 });
-    g.circle(320, 140, 380).fill({ color: c2, alpha: pulse * 0.45 });
+    g.circle(-420, -240, 560).fill({ color: c1, alpha: pulse * 0.65 });
+    g.circle(460, 220, 520).fill({ color: c2, alpha: pulse * 0.45 });
 
     for (const s of this.stars) {
-      const y = ((s.y + this.bgTick * 0.18 + 550) % 1100) - 550;
+      const y = ((s.y + this.bgTick * 0.18 + 800) % 1600) - 800;
       g.circle(s.x, y, s.r).fill({ color: 0xe2e8f0, alpha: s.a });
     }
   }
@@ -151,11 +176,11 @@ export class ArenaRenderer {
     // Dark obsidian arena plate
     g.rect(left, top, w, h).fill({ color: 0x0d0f16, alpha: 0.72 });
 
-    // Two mid-air Terraria-style wooden/obsidian boss arena platforms (y = 60 and y = -160)
-    for (const py of [60, -160]) {
-      g.moveTo(left + 30, py)
-        .lineTo(right - 30, py)
-        .stroke({ width: 2.5, color: 0x334155, alpha: 0.65 });
+    // Three horizontal Terraria-style boss arena platforms
+    for (const py of getArenaPlatforms(world.arena)) {
+      g.moveTo(left + 32, py)
+        .lineTo(right - 32, py)
+        .stroke({ width: 2.5, color: 0x334155, alpha: 0.7 });
     }
 
     // Floor line

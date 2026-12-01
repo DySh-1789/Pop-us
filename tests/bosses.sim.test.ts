@@ -32,7 +32,7 @@ describe('All 15 Infernum MVP bosses headless simulation', () => {
       const world = new FightWorld(
         meta.id,
         'cataclysm-grimoire',
-        ['auric-soul', 'dimensional-tread', 'elysian-aegis-crest', 'draedon-heart'],
+        ['auric-soul', 'dimensional-tread', 'auric-wings', 'cosmic-striders', 'elysian-aegis-crest', 'draedon-heart'],
         { seed: 42 },
       );
 

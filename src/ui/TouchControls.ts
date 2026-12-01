@@ -1,6 +1,11 @@
 import type { InputManager } from '../core/input';
 import { t } from '../i18n';
 
+export interface TouchCapabilities {
+  canDash: boolean;
+  canFly: boolean;
+}
+
 /** Virtual analog stick + action buttons for touch devices (44px+ WCAG targets). */
 export class TouchControls {
   readonly root: HTMLDivElement;
@@ -10,7 +15,10 @@ export class TouchControls {
   private stickCenterX = 0;
   private stickCenterY = 0;
 
-  constructor(private readonly input: InputManager) {
+  constructor(
+    private readonly input: InputManager,
+    caps: TouchCapabilities = { canDash: true, canFly: true },
+  ) {
     this.root = document.createElement('div');
     this.root.className = 'touch-layer';
 
@@ -49,17 +57,25 @@ export class TouchControls {
       return btn;
     };
 
-    const makeTapBtn = (label: string, cls: string, onTap: () => void): HTMLButtonElement => {
+    const makeTapBtn = (
+      label: string,
+      cls: string,
+      onTap: () => void,
+      disabled = false,
+    ): HTMLButtonElement => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `touch-btn ${cls}`;
       btn.textContent = label;
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        btn.classList.add('is-active');
-        onTap();
-        setTimeout(() => btn.classList.remove('is-active'), 120);
-      });
+      btn.disabled = disabled;
+      if (!disabled) {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          btn.classList.add('is-active');
+          onTap();
+          setTimeout(() => btn.classList.remove('is-active'), 120);
+        });
+      }
       return btn;
     };
 
@@ -67,8 +83,13 @@ export class TouchControls {
       makeTapBtn(t('touchAdr'), '', () => this.input.queueTouchAdrenaline()),
       makeTapBtn(t('touchRage'), '', () => this.input.queueTouchRage()),
       makeTapBtn(t('touchHeal'), '', () => this.input.queueTouchHeal()),
-      makeTapBtn(t('touchDash'), 'touch-btn-dash', () => this.input.queueTouchDash()),
-      makeHoldBtn(t('touchFly'), '', (down) => {
+      makeTapBtn(
+        t('touchDash'),
+        'touch-btn-dash',
+        () => this.input.queueTouchDash(),
+        !caps.canDash,
+      ),
+      makeHoldBtn(caps.canFly ? t('touchFly') : t('touchJump'), '', (down) => {
         this.input.touchJump = down;
       }),
       makeHoldBtn(t('touchFire'), 'touch-btn-fire', (down) => {

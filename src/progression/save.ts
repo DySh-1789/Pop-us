@@ -1,9 +1,9 @@
-import { STARTER_ACCESSORY_IDS } from '../items/accessories';
+import { ACCESSORIES, MAX_ACCESSORY_SLOTS, STARTER_ACCESSORY_IDS } from '../items/accessories';
 import { STARTER_WEAPON_IDS } from '../items/weapons';
 import type { Lang } from '../i18n';
 import type { BossId } from './order';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const STORAGE_KEY = 'infernum_boss_rush_save_v1';
 
 export interface BossStats {
@@ -68,13 +68,15 @@ export function migrateSave(raw: unknown): SaveData {
       ...STARTER_ACCESSORY_IDS,
       ...(Array.isArray(r.unlockedAccessories) ? r.unlockedAccessories : []),
     ]),
-  );
+  ).filter((id) => Boolean(ACCESSORIES[id]));
   const equippedWeapon =
     typeof r.equippedWeapon === 'string' && unlockedWeapons.includes(r.equippedWeapon)
       ? r.equippedWeapon
       : def.equippedWeapon;
   const equippedAccessories = Array.isArray(r.equippedAccessories)
-    ? r.equippedAccessories.filter((id) => unlockedAccessories.includes(id)).slice(0, 4)
+    ? r.equippedAccessories
+        .filter((id) => unlockedAccessories.includes(id))
+        .slice(0, MAX_ACCESSORY_SLOTS)
     : def.equippedAccessories;
 
   return {
